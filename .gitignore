@@ -1,0 +1,19 @@
+# Secrets and credentials
+.env
+credentials.json
+token.json
+*service-account*.json
+
+# Intermediates — always regenerated, never committed
+.tmp/*
+!.tmp/.gitkeep
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+*.egg-info/
+
+# OS
+.DS_Store

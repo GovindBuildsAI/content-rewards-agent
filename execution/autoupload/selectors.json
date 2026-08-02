@@ -1,0 +1,160 @@
+{
+  "_comment": [
+    "Selector candidates, tried in order until one resolves to a visible node.",
+    "Externalised on purpose: UI drift is the KNOWN failure mode of browser",
+    "automation, and a broken selector should be a one-line edit here by whoever",
+    "hits it, not a code change and a re-review. resolve.py logs which candidate",
+    "matched, so drift shows up as 'we are falling through to candidate 3' before",
+    "it shows up as a broken run.",
+    "",
+    "Ordering rule: role/label-based selectors first (they survive class-name",
+    "churn), structural/test-id next, raw CSS last. Never anchor on a generated",
+    "class name as the only candidate.",
+    "",
+    "STATUS: written against the documented flows in SKILL.md Step 9 and the",
+    "public UIs as of 2026-08. NOT yet validated against a live logged-in",
+    "session — see README 'What is verified'."
+  ],
+
+  "instagram": {
+    "home_url": "https://www.instagram.com/",
+    "create_button": [
+      "svg[aria-label='New post']",
+      "a[href='/create/select/']",
+      "div[role='button']:has(svg[aria-label='New post'])",
+      "span:has-text('Create')"
+    ],
+    "create_post_menu_item": [
+      "a[href='/create/style/']",
+      "div[role='menuitem']:has-text('Post')",
+      "span:has-text('Post')"
+    ],
+    "file_input": [
+      "input[type='file'][accept*='video']",
+      "form[role='presentation'] input[type='file']",
+      "input[type='file']"
+    ],
+    "select_from_computer": [
+      "button:has-text('Select from computer')",
+      "button:has-text('Select From Computer')"
+    ],
+    "crop_control": [
+      "svg[aria-label='Select crop']",
+      "button:has(svg[aria-label='Select crop'])",
+      "div[role='button']:has(svg[aria-label='Select crop'])"
+    ],
+    "crop_original": [
+      "div[role='button']:has-text('Original')",
+      "span:has-text('Original')",
+      "button:has-text('Original')"
+    ],
+    "next_button": [
+      "div[role='button']:has-text('Next')",
+      "button:has-text('Next')",
+      "div[role='button'][tabindex='0']:has-text('Next')"
+    ],
+    "caption_box": [
+      "textarea[aria-label*='caption']",
+      "div[contenteditable='true'][aria-label*='caption']",
+      "div[role='textbox'][contenteditable='true']"
+    ],
+    "share_button": [
+      "div[role='button']:has-text('Share')",
+      "button:has-text('Share')"
+    ],
+    "share_confirmation": [
+      "text=Your reel has been shared",
+      "text=Your post has been shared",
+      "img[alt*='Animated checkmark']",
+      "text=Reel shared"
+    ],
+    "processing_indicator": [
+      "text=Uploading",
+      "text=Processing",
+      "svg[aria-label='Loading...']"
+    ]
+  },
+
+  "youtube": {
+    "studio_url": "https://studio.youtube.com/",
+    "upload_url": "https://studio.youtube.com/channel/UC/videos/upload",
+    "create_button": [
+      "ytcp-button#create-icon",
+      "button[aria-label='Create']",
+      "#create-icon"
+    ],
+    "upload_videos_item": [
+      "tp-yt-paper-item#text-item-0",
+      "tp-yt-paper-item:has-text('Upload videos')",
+      "yt-formatted-string:has-text('Upload videos')"
+    ],
+    "file_input": [
+      "input[type='file'][name='Filedata']",
+      "ytcp-uploads-file-picker input[type='file']",
+      "input[type='file']"
+    ],
+    "select_files_button": [
+      "ytcp-button#select-files-button",
+      "button:has-text('Select files')"
+    ],
+    "title_box": [
+      "ytcp-social-suggestions-textbox[id='title-textarea'] div#textbox",
+      "#title-textarea #textbox",
+      "div[aria-label*='title'][contenteditable='true']"
+    ],
+    "description_box": [
+      "ytcp-social-suggestions-textbox[id='description-textarea'] div#textbox",
+      "#description-textarea #textbox",
+      "div[aria-label*='description'][contenteditable='true']"
+    ],
+    "not_for_kids_radio": [
+      "tp-yt-paper-radio-button[name='VIDEO_MADE_FOR_KIDS_NOT_MFK']",
+      "#audience tp-yt-paper-radio-button:nth-of-type(2)",
+      "tp-yt-paper-radio-button:has-text('No, it')"
+    ],
+    "next_button": [
+      "ytcp-button#next-button",
+      "#next-button",
+      "button:has-text('Next')"
+    ],
+    "visibility_public": [
+      "tp-yt-paper-radio-button[name='PUBLIC']",
+      "tp-yt-paper-radio-button:has-text('Public')"
+    ],
+    "visibility_schedule": [
+      "#schedule-radio-button",
+      "tp-yt-paper-radio-button:has-text('Schedule')"
+    ],
+    "schedule_date_input": [
+      "ytcp-datetime-picker #datepicker-trigger input",
+      "#datepicker-trigger input"
+    ],
+    "schedule_time_input": [
+      "ytcp-datetime-picker #time-of-day-trigger input",
+      "#time-of-day-trigger input"
+    ],
+    "done_button": [
+      "ytcp-button#done-button",
+      "#done-button",
+      "button:has-text('Done')",
+      "button:has-text('Schedule')"
+    ],
+    "upload_progress": [
+      "ytcp-video-upload-progress span.progress-label",
+      "span.progress-label"
+    ],
+    "video_url_link": [
+      "a.style-scope.ytcp-video-info",
+      "span.video-url-fadeable a",
+      "a[href*='youtu.be/']"
+    ],
+    "close_dialog": [
+      "ytcp-button#close-button",
+      "#close-button"
+    ],
+    "shorts_badge": [
+      "ytcp-video-list-cell-video-format:has-text('Short')",
+      "span:has-text('Short')"
+    ]
+  }
+}

@@ -1,0 +1,32 @@
+{
+  "_comment": "The artefact the user approved at the Step 8 gate. One entry per clip; each expands to one job per platform. Accounts are NOT listed here on purpose - they come from niches.md via the niche number, so a worksheet cannot send a clip to the wrong account.",
+  "date": "2026-08-02",
+  "jobs": [
+    {
+      "clip": "~/Downloads/Content Rewards/Example Campaign/1.mp4",
+      "niche": 4,
+      "campaign": "Example Campaign",
+      "source_video": "https://example.com/source-a.mp4",
+      "platforms": {
+        "instagram": { "caption": "The one chart every trader checks before the open." },
+        "youtube": {
+          "title": "The chart traders check before the open",
+          "caption": "Why this level matters more than the headline. #Shorts #trading #markets"
+        }
+      }
+    },
+    {
+      "clip": "~/Downloads/Content Rewards/Example Campaign/2.mp4",
+      "niche": 8,
+      "campaign": "Example Campaign",
+      "source_video": "https://example.com/source-b.mp4",
+      "platforms": {
+        "instagram": { "caption": "This agent wrote its own test suite while I made coffee." },
+        "youtube": {
+          "title": "It wrote its own tests",
+          "caption": "A quick look at what actually shipped. #Shorts #AI #tools"
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,7 @@
+{
+  "health-check": {
+    "directive": "health_check.md",
+    "description": "Confirm the deployment is wired up correctly end to end.",
+    "tools": ["send_email"]
+  }
+}

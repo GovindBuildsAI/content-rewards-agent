@@ -1,0 +1,121 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>Fake create flow — offline test harness</title>
+  <style>
+    body { font-family: -apple-system, system-ui, sans-serif; margin: 40px; }
+    .step { display: none; }
+    .step.active { display: block; }
+    [role="button"] { display: inline-block; padding: 8px 16px; border: 1px solid #888;
+                      border-radius: 6px; cursor: pointer; margin: 6px 4px; }
+    #caption { border: 1px solid #ccc; min-height: 80px; padding: 8px; width: 460px; }
+    input[type=file] { display: none; }   /* hidden, exactly like the real thing */
+    #log { margin-top: 24px; font-family: ui-monospace, monospace; font-size: 12px;
+           white-space: pre; color: #444; }
+  </style>
+</head>
+<body>
+  <!--
+    Mirrors the Instagram create flow closely enough to exercise the REAL
+    InstagramDriver end to end: hidden file input, crop control, two Nexts, a
+    contenteditable caption, share, async confirmation.
+
+    Two things are deliberately "wrong" so the harness proves more than a happy path:
+      * the caption box is a contenteditable div, not the textarea that heads the
+        selector candidate list -> exercises fall-through AND drift reporting
+      * confirmation is delayed ~1.2s -> exercises the wait rather than a race
+  -->
+
+  <h2>Fake create flow</h2>
+
+  <div id="step-home" class="step active">
+    <div role="button" id="create">
+      <svg aria-label="New post" width="16" height="16"><rect width="16" height="16" fill="#333"/></svg>
+      Create
+    </div>
+  </div>
+
+  <div id="step-pick" class="step">
+    <button id="pick">Select from computer</button>
+    <input type="file" id="file" accept="video/mp4,video/*">
+  </div>
+
+  <div id="step-crop" class="step">
+    <div role="button" id="cropctl">
+      <svg aria-label="Select crop" width="16" height="16"><rect width="16" height="16" fill="#333"/></svg>
+      Crop
+    </div>
+    <div id="ratios" style="display:none">
+      <div role="button" class="ratio">1:1</div>
+      <div role="button" class="ratio" id="original">Original</div>
+    </div>
+    <div role="button" class="next">Next</div>
+  </div>
+
+  <div id="step-filter" class="step">
+    <div role="button" class="next">Next</div>
+  </div>
+
+  <div id="step-caption" class="step">
+    <div id="caption" role="textbox" contenteditable="true" aria-label="Write a caption..."></div>
+    <div role="button" id="share">Share</div>
+  </div>
+
+  <div id="step-done" class="step">
+    <p id="confirm"></p>
+  </div>
+
+  <div id="log"></div>
+
+<script>
+  const state = { file: null, ratio: null, caption: null, shared: false };
+  const log = (m) => { document.getElementById('log').textContent += m + "\n"; };
+  const show = (id) => {
+    document.querySelectorAll('.step').forEach(s => s.classList.remove('active'));
+    document.getElementById(id).classList.add('active');
+  };
+
+  document.getElementById('create').onclick = () => { log('create clicked'); show('step-pick'); };
+  document.getElementById('pick').onclick = () => document.getElementById('file').click();
+
+  document.getElementById('file').onchange = (e) => {
+    const f = e.target.files[0];
+    state.file = f ? { name: f.name, size: f.size, type: f.type } : null;
+    log('file received: ' + (f ? f.name + ' (' + f.size + ' bytes)' : 'none'));
+    show('step-crop');
+  };
+
+  document.getElementById('cropctl').onclick = () => {
+    document.getElementById('ratios').style.display = 'block';
+    log('crop control opened');
+  };
+  document.querySelectorAll('.ratio').forEach(r => r.onclick = () => {
+    state.ratio = r.textContent.trim();
+    log('ratio selected: ' + state.ratio);
+  });
+
+  let nextCount = 0;
+  document.querySelectorAll('.next').forEach(b => b.onclick = () => {
+    nextCount += 1;
+    log('next #' + nextCount);
+    show(nextCount === 1 ? 'step-filter' : 'step-caption');
+  });
+
+  document.getElementById('share').onclick = () => {
+    state.caption = document.getElementById('caption').innerText;
+    log('share clicked, caption length ' + state.caption.length);
+    show('step-done');
+    // Deliberately async: the driver must wait, not race.
+    setTimeout(() => {
+      state.shared = true;
+      document.getElementById('confirm').textContent = 'Your reel has been shared';
+      log('confirmation rendered');
+    }, 1200);
+  };
+
+  // The assertions the test reads back.
+  window.__harness = () => state;
+</script>
+</body>
+</html>
