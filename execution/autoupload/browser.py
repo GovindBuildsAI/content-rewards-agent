@@ -20,10 +20,8 @@ Two constraints inherited from Chromium and stated honestly:
 
 from __future__ import annotations
 
-import subprocess
-import time
+import sys
 from contextlib import contextmanager
-from datetime import datetime
 from pathlib import Path
 
 from playwright.sync_api import BrowserContext, Page, sync_playwright
@@ -34,18 +32,31 @@ from .settings import (
     ARTIFACT_DIR,
     BRAVE_BINARY,
     BRAVE_ROOT,
+    EXECUTION,
     LOCK_DIR,
     NAV_TIMEOUT_MS,
     SLOW_MO_MS,
 )
 
+if str(EXECUTION) not in sys.path:
+    sys.path.insert(0, str(EXECUTION))
 
-class BrowserError(RuntimeError):
-    """Refusing to drive a browser. Never downgraded to a warning."""
+# The launch rails are shared with crweb/ — same SingletonLock constraint, same
+# headed-only rule, same failure capture. See execution/browserlib.py.
+from browserlib import (  # noqa: E402
+    BrowserError,
+    LoginRequired,
+    capture as _capture,
+    dir_lock,
+    process_is_running,
+)
+from browserlib import LAUNCH_ARGS as _BASE_LAUNCH_ARGS  # noqa: E402
 
-
-class LoginRequired(BrowserError):
-    """A session expired. Stop and tell the user — never type a credential."""
+__all__ = [
+    "BrowserError", "LoginRequired", "LAUNCH_ARGS", "brave_is_running",
+    "assert_can_launch", "profile_lock", "profile_context", "blank_page",
+    "assert_logged_in", "verify_identity", "artifact_dir", "capture",
+]
 
 
 # --- Preconditions ----------------------------------------------------------
@@ -53,29 +64,20 @@ class LoginRequired(BrowserError):
 
 def brave_is_running() -> bool:
     """True if any Brave process holds the user-data-dir."""
-    try:
-        result = subprocess.run(
-            ["pgrep", "-f", "Brave Browser"], capture_output=True, text=True
-        )
-    except FileNotFoundError:
-        return (BRAVE_ROOT / "SingletonLock").exists()
-    return result.returncode == 0 and bool(result.stdout.strip())
+    return process_is_running("Brave Browser", BRAVE_ROOT)
 
 
 def assert_can_launch() -> None:
     """Every reason a launch would fail, checked before the batch starts."""
-    if not BRAVE_BINARY.exists():
-        raise BrowserError(
-            f"Brave binary not found at {BRAVE_BINARY}. Set BRAVE_BINARY in .env."
-        )
-    if not BRAVE_ROOT.is_dir():
-        raise BrowserError(f"Brave user-data-dir not found at {BRAVE_ROOT}.")
-    if brave_is_running():
-        raise BrowserError(
-            "Brave is running. Chromium's SingletonLock covers the whole "
-            "user-data-dir, not one profile, so every profile is blocked while "
-            "any Brave window is open. Quit Brave entirely and re-run."
-        )
+    from browserlib import assert_can_launch as _assert
+
+    _assert(
+        binary=BRAVE_BINARY,
+        root=BRAVE_ROOT,
+        pattern="Brave Browser",
+        name="Brave",
+        env_var="BRAVE_BINARY",
+    )
 
 
 # --- Per-profile lock -------------------------------------------------------
@@ -84,32 +86,14 @@ def assert_can_launch() -> None:
 @contextmanager
 def profile_lock(binding: ProfileBinding):
     """One run per profile. Two contexts on one profile dir corrupts it."""
-    LOCK_DIR.mkdir(parents=True, exist_ok=True)
-    path = LOCK_DIR / f"{binding.profile_dir.replace(' ', '_')}.lock"
-    if path.exists():
-        age = time.time() - path.stat().st_mtime
-        raise BrowserError(
-            f"{binding.profile_dir} is locked by another run ({age / 60:.0f}m old, "
-            f"{path}). If that run is dead, delete the lock file."
-        )
-    path.write_text(f"{datetime.now().isoformat()}\n")
-    try:
+    with dir_lock(LOCK_DIR, binding.profile_dir):
         yield
-    finally:
-        path.unlink(missing_ok=True)
 
 
 # --- Launch -----------------------------------------------------------------
 
 LAUNCH_ARGS = [
-    # Without this Chromium advertises navigator.webdriver and several upload
-    # UIs degrade or refuse to render. Standard automation hygiene on your own
-    # authenticated sessions — not a fingerprint-spoofing layer, and no attempt
-    # is made here to look like a different machine than it is.
-    "--disable-blink-features=AutomationControlled",
-    "--no-first-run",
-    "--no-default-browser-check",
-    "--disable-features=Translate,ChromeWhatsNewUI",
+    *_BASE_LAUNCH_ARGS,
     # Brave-specific noise that otherwise steals focus on first launch.
     "--disable-brave-update",
 ]
@@ -208,14 +192,4 @@ def artifact_dir(run_id: str) -> Path:
 def capture(page: Page, run_id: str, label: str) -> Path | None:
     """Screenshot + HTML on failure. Selector breakage is the expected failure
     mode of this whole approach, and it is undebuggable without these."""
-    try:
-        directory = artifact_dir(run_id)
-        stamp = datetime.now().strftime("%H%M%S")
-        shot = directory / f"{stamp}_{label}.png"
-        page.screenshot(path=str(shot), full_page=False)
-        (directory / f"{stamp}_{label}.html").write_text(
-            page.content(), errors="replace"
-        )
-        return shot
-    except Exception:
-        return None  # never let diagnostics mask the real error
+    return _capture(page, artifact_dir(run_id), label)

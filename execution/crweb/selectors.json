@@ -1,0 +1,141 @@
+{
+  "_comment": [
+    "Selector candidates for contentrewards.com, tried in order until one",
+    "resolves to a visible node. Externalised on purpose: UI drift is the KNOWN",
+    "failure mode of browser automation, and a broken selector should be a",
+    "one-line edit here rather than a code change.",
+    "",
+    "HONEST STATUS: these were written without access to the live signed-in DOM.",
+    "The text- and role-based candidates come first because they survive class",
+    "renames; the data-testid guesses come last and are the ones most likely to",
+    "need correcting on the first real run. `crweb doctor --live` prints exactly",
+    "which key failed and what it tried, so the first run is a selector-fixing",
+    "pass, not a debugging session.",
+    "",
+    "Keep the ordering rule: most-semantic first, most-brittle last. A run that",
+    "falls through to a later candidate is reported as drift, which is the early",
+    "warning that the UI moved."
+  ],
+
+  "discover": {
+    "feed": [
+      "main",
+      "[role='main']",
+      "[data-testid='discover-feed']",
+      "#__next"
+    ],
+    "card": [
+      "a[href*='/campaign/']",
+      "a[href*='/campaigns/']",
+      "article:has(a[href*='campaign'])",
+      "[data-testid='campaign-card']"
+    ],
+    "card_title": [
+      "h2",
+      "h3",
+      "[class*='title']",
+      "[data-testid='campaign-title']"
+    ],
+    "card_agency": [
+      "[class*='agency']",
+      "[class*='brand']",
+      "[data-testid='campaign-agency']"
+    ],
+    "card_budget": [
+      "text=/\\$[\\d,.]+\\s*(?:of|\\/)\\s*\\$[\\d,.]+/",
+      "[class*='budget']",
+      "[data-testid='campaign-budget']"
+    ],
+    "card_rate": [
+      "text=/\\$[\\d.]+\\s*(?:\\/|per\\s*)\\s*1?[kK]/",
+      "[class*='rate']",
+      "[class*='cpm']",
+      "[data-testid='campaign-rate']"
+    ],
+    "load_more": [
+      "button:has-text('Load more')",
+      "button:has-text('Show more')",
+      "[data-testid='load-more']"
+    ]
+  },
+
+  "campaign": {
+    "title": [
+      "h1",
+      "[data-testid='campaign-title']",
+      "main h2"
+    ],
+    "join_button": [
+      "button:has-text('Join campaign')",
+      "button:has-text('Join')",
+      "a:has-text('Join campaign')",
+      "[data-testid='join-button']"
+    ],
+    "join_confirm": [
+      "button:has-text('Confirm')",
+      "button:has-text('Yes, join')",
+      "[role='dialog'] button:has-text('Join')"
+    ],
+    "joined_indicator": [
+      "text=/\\b(Joined|You have joined|Member)\\b/",
+      "button:has-text('Leave campaign')",
+      "[data-testid='joined-badge']"
+    ],
+    "pending_indicator": [
+      "text=/\\b(Pending|Awaiting approval|Under review|Application submitted)\\b/",
+      "[data-testid='pending-badge']"
+    ],
+    "application_form": [
+      "form:has(textarea)",
+      "[role='dialog']:has(textarea)",
+      "[data-testid='application-form']"
+    ],
+    "brief_body": [
+      "[data-testid='campaign-brief']",
+      "main article",
+      "main section:has(h2)",
+      "main"
+    ],
+    "resource_link": [
+      "a[href*='drive.google.com']",
+      "a[href*='docs.google.com']",
+      "a[href*='dropbox.com']",
+      "a[href$='.pdf']",
+      "[data-testid='resource-link']"
+    ]
+  },
+
+  "submit": {
+    "submissions_url": [
+      "a[href*='/submissions']",
+      "a:has-text('Submissions')",
+      "[data-testid='submissions-nav']"
+    ],
+    "new_submission": [
+      "button:has-text('New submission')",
+      "button:has-text('Submit content')",
+      "button:has-text('Submit')",
+      "[data-testid='new-submission']"
+    ],
+    "link_input": [
+      "input[placeholder*='link' i]",
+      "input[placeholder*='url' i]",
+      "input[type='url']",
+      "[data-testid='submission-link']"
+    ],
+    "submit_button": [
+      "button[type='submit']:has-text('Submit')",
+      "button:has-text('Submit')",
+      "[data-testid='submit-button']"
+    ],
+    "submit_confirm": [
+      "text=/\\b(Submitted|Submission received|Thanks for submitting)\\b/",
+      "[data-testid='submission-success']"
+    ],
+    "submit_error": [
+      "text=/\\b(already submitted|duplicate|not eligible|rejected)\\b/i",
+      "[role='alert']",
+      "[data-testid='submission-error']"
+    ]
+  }
+}

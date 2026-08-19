@@ -3,6 +3,18 @@
 A 3-layer agentic system. Directives say what to do, the agent decides how to
 route, Python scripts do the work. See `CLAUDE.md` for the operating model.
 
+## Attribution
+
+The 3-layer operating model this project is built on — the `directives/` +
+orchestration + `execution/` split, and the agent-instruction file mirrored as
+`CLAUDE.md` / `AGENTS.md` / `GEMINI.md` — comes from a third-party template and
+is not my own work. The Modal webhook harness (`execution/modal_webhook.py`,
+`webhooks.json`) came with it.
+
+What is mine is everything built on top: the directives, the execution tools,
+and the pipeline logic described below. The Content Rewards clipping, posting
+and submission pipeline is original.
+
 ```
 directives/     Layer 1 — SOPs in Markdown (what to do)
                 the agent — Layer 2 — routing, error handling (decisions)
@@ -46,9 +58,8 @@ modal deploy execution/modal_webhook.py
 ```
 
 Modal prints the three URLs. They follow the pattern
-`https://{your-workspace}--claude-orchestrator-{function}.modal.run` — the
-`nick-90891` URLs in `CLAUDE.md` belong to the original author's workspace and
-will not work for you. Replace them with yours after the first deploy.
+`https://{your-workspace}--claude-orchestrator-{function}.modal.run` — substitute
+your own Modal workspace after the first deploy.
 
 ```bash
 # list registered webhooks
@@ -117,6 +128,8 @@ directives/cr_post_and_submit.md    Steps 6-10: caption, approve, post, submit
 | `execution/cr_clipforge.py` | Clip generation with settings that can't silently default |
 | `execution/cr_qa.py` | 4 fps framing screen + contact sheets, before the approval gate |
 | `execution/autoupload/` | Unattended posting to the 10 Brave profiles (Step 9) |
+| `execution/crweb/` | Content Rewards under Playwright — discover, join, brief, submit |
+| `execution/cr_worksheet.py` | Tracker + posting CSV → the `worksheet.json` `autoupload` consumes |
 | `execution/cr_retro.py` | Closes the learning loop — audits it, and writes back to the skill files |
 
 Configure `CLIPPING_ROOT` in `.env` to the folder holding `clipping-tool-main/`
@@ -178,6 +191,44 @@ Prove it without touching an account:
 ```bash
 python -m pytest execution/autoupload/tests -q            # 46 tests
 python execution/autoupload/harness/verify_mechanism.py   # drives a fake page
+```
+
+### Content Rewards without a human at the browser
+
+Discovery, joining, brief extraction and submission were the last stages still
+needing someone driving Chrome by hand. `execution/crweb/` runs them under
+Playwright, the same way `autoupload/` runs posting:
+
+```bash
+cd execution
+python -m crweb.cli doctor                       # every precondition
+python -m crweb.cli discover --screen            # read-only: feed + cr_filter verdicts
+python -m crweb.cli brief --url URL --campaign NAME
+python -m crweb.cli join  --url URL --campaign NAME --candidates FILE [--live]
+python -m crweb.cli submit --campaign-url "Name=https://..." [--live]
+```
+
+`discover` and `brief` are read-only, so they need no flag. `join` and `submit`
+are dry runs unless `--live`. The browser split is enforced rather than
+remembered: `crweb` only ever launches **Chrome**, `autoupload` only ever
+launches **Brave**, and each needs its own browser fully closed.
+
+Three refusals worth knowing, each one a bug it would otherwise reproduce:
+`join` rejects any campaign without a passing `cr_filter` verdict; a budget is
+read as **spent-of-total**, so `$5,000/$5,000` is drained rather than rich; and
+a CPM is only credited to a platform named in the same segment, so a missing
+YouTube tier stays missing instead of being inferred from Instagram's.
+
+Nothing is recorded that wasn't seen. A submission whose confirmation never
+appeared is reported `failed` and left unflagged in the tracker, so a re-run
+retries it rather than a human guessing whether it landed.
+
+Prove it without touching the account — the real modules against fixture pages,
+in a throwaway profile that never sees your session:
+
+```bash
+python -m pytest execution/crweb/tests -q          # 37 tests
+python execution/crweb/harness/verify_crweb.py     # 25 checks, real browser
 ```
 
 **This pipeline does not run as a Modal webhook.** Its work is browser-driven —

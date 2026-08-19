@@ -1,0 +1,38 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Fake Content Rewards — Submit</title>
+<style>
+  body { font: 15px/1.5 system-ui; margin: 0; padding: 24px; background: #0f1115; color: #e7e9ee; }
+  main { max-width: 640px; margin: 0 auto; display: grid; gap: 12px; }
+  input { padding: 10px; border-radius: 8px; border: 1px solid #3a4150;
+          background: #161a22; color: #e7e9ee; font: inherit; }
+  button { padding: 10px 16px; border-radius: 8px; border: 1px solid #3a4150;
+           background: #222836; color: #e7e9ee; font: inherit; cursor: pointer; }
+  .hidden { display: none; }
+</style>
+
+<!--
+  Fixture for verify_crweb.py.
+
+  The confirmation is async and the field reads back what was actually typed, so
+  "we clicked something" cannot pass this. Appending #dupe to the URL makes the
+  form reject the submission instead, which is how the verifier proves a failed
+  submission is NOT recorded in the tracker.
+-->
+
+<main>
+  <h1>Submit content</h1>
+  <input id="link" type="url" placeholder="Paste your live link">
+  <button id="submit" type="submit">Submit</button>
+  <div id="ok" class="hidden">Submission received</div>
+  <div id="err" class="hidden" role="alert">already submitted</div>
+</main>
+
+<script>
+  document.getElementById('submit').addEventListener('click', () => {
+    const failing = location.hash === '#dupe';
+    setTimeout(() => {
+      document.getElementById(failing ? 'err' : 'ok').classList.remove('hidden');
+    }, 400);
+  });
+</script>

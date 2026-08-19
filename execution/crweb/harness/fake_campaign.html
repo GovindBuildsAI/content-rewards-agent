@@ -1,0 +1,56 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Fake Content Rewards — Campaign</title>
+<style>
+  body { font: 15px/1.5 system-ui; margin: 0; padding: 24px; background: #0f1115; color: #e7e9ee; }
+  main { max-width: 780px; margin: 0 auto; }
+  button { padding: 10px 16px; border-radius: 8px; border: 1px solid #3a4150;
+           background: #222836; color: #e7e9ee; font: inherit; cursor: pointer; }
+  .hidden { display: none; }
+  a { color: #8ab4ff; }
+</style>
+
+<!--
+  Fixture for verify_crweb.py.
+
+  The join button is deliberately NOT the first selector candidate
+  ("Join campaign"); it reads "Join" so the run falls through to candidate 2 and
+  the drift report has something true to say — the same trick fake_platform.html
+  uses for Instagram's caption box.
+
+  The Resources list carries a filename with a watermark requirement in it and
+  nothing in the body bullets, which is the exact miss the directive records.
+-->
+
+<main>
+  <h1>Trailblazers Podcast x Geoff Woo</h1>
+
+  <button id="join">Join</button>
+  <div id="joined" class="hidden">Joined</div>
+
+  <article>
+    <h2>Brief</h2>
+    <p>Clip the podcast into 30-second vertical cuts. Subscribe callout required.</p>
+    <ul>
+      <li>Minimum 30 seconds</li>
+      <li>Vertical 9:16 only</li>
+    </ul>
+
+    <h2>Resources</h2>
+    <ul>
+      <li><a href="https://drive.google.com/file/d/abc123">EP12_master_WATERMARKED_do_not_remove.mp4</a></li>
+      <li><a href="https://docs.google.com/document/d/xyz789">Brand rules v3</a></li>
+    </ul>
+  </article>
+</main>
+
+<script>
+  document.getElementById('join').addEventListener('click', () => {
+    // Async on purpose: a run that races the confirmation would pass against an
+    // instant swap and fail against the real site.
+    setTimeout(() => {
+      document.getElementById('join').classList.add('hidden');
+      document.getElementById('joined').classList.remove('hidden');
+    }, 400);
+  });
+</script>

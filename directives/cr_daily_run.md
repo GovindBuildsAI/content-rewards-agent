@@ -41,11 +41,17 @@ Layer 3 scripts, all under `execution/`:
 - `cr_tracker.py` — the three dedup rules, quotas, run state
 - `cr_clipforge.py` — clip generation with validated settings
 - `cr_qa.py` — framing QA before review
+- `cr_worksheet.py` — tracker + posting CSV → the `worksheet.json` `autoupload`
+  consumes. Run it at the approval gate; nothing else bridges the two formats.
 - `autoupload/` — unattended posting to the ten profiles (Step 9)
+- `crweb/` — Content Rewards under Playwright: discover, join, brief, submit
 
-Content Rewards (Chrome) runs through the Claude in Chrome extension. Posting to
-the 10 Brave profiles runs through `execution/autoupload/` under Playwright.
-Neither can run as a Modal webhook — no browser there.
+Both browser packages run under Playwright, and the browser split is enforced by
+the code rather than remembered: `crweb` only ever launches **Chrome**, where
+Content Rewards lives; `autoupload` only ever launches **Brave**, where the ten
+niche profiles live. Each needs its own browser fully closed before a run — the
+SingletonLock covers a whole user-data-dir. Neither can run as a Modal webhook;
+there is no browser there.
 
 ## Steps
 
@@ -108,3 +114,13 @@ complete row per post. Clips and ClipForge scratch folders are emptied.
 - Never delete sources while a batch is awaiting approval. On 2026-07-31 that
   made 9 clips unfixable when the user asked for a subtitle-style change; the
   cached transcripts were not enough on their own.
+- 2026-08-03: an approved batch stalled 10 days — 84 rows, 42 clips, never
+  posted. Not a crash: Step 9 was handed to a manual prompt nobody ran, and
+  nothing escalated the silence. Two fixes, both now in place. `autoupload/`
+  removes the manual step it was waiting on, and `cr_retro.py audit` fails on
+  clips left unposted with no incident logged, so the next stall surfaces on
+  the same day rather than on the next person to read the tracker. **A batch is
+  not done when it is approved — it is done when the rows carry live links.**
+- Check a stalled batch for defects before re-queueing it; approval can predate
+  a QA finding. The Coinbase clips were approved on 07-31 and only failed
+  framing QA on 08-02, so "already approved" is not a reason to skip inspection.

@@ -20,46 +20,77 @@ with its brief text saved to `.tmp/` and a `cr_filter.py` verdict on record.
 - `cr_filter.py` — the numeric floors and the disqualifier scan
 - `cr_niches.py` — which niches to prioritise and whether one matches
 - `cr_tracker.py` — campaigns already worked
-- Claude in Chrome — Content Rewards runs in **Chrome**, a separate browser from
-  the 10 Brave niche profiles. `select_browser` to Chrome before this directive.
+- `crweb/` — drives Content Rewards under Playwright. Content Rewards runs in
+  **Chrome**, a separate browser from the 10 Brave niche profiles, and that
+  separation is enforced by the package rather than remembered: `crweb` only
+  ever launches Chrome, `autoupload` only ever launches Brave.
+
+  **All of Chrome must be closed** — the SingletonLock covers the whole
+  user-data-dir. `python -m crweb.cli doctor` checks that and everything else
+  before a run starts.
 
 ## Steps
 
-1. Open `https://contentrewards.com/discover`. Already logged in — never log in
-   yourself, never create an account, never enter a password.
-2. **Pass 0, before opening anything.** From the card alone, drop:
+1. Read the feed and screen every card in one pass. Read-only — it joins
+   nothing, so it needs no `--live`:
+   ```bash
+   cd execution
+   python -m crweb.cli discover --screen
+   ```
+   Already logged in — never log in yourself, never create an account, never
+   enter a password. A login wall aborts the run; it is never something to fill
+   in. Output is a candidates JSON under `.tmp/crweb/candidates/`, split into
+   `qualified` and `rejected` with a `cr_filter` verdict on each.
+2. **Pass 0 happens inside that command**, on the card alone, before any brief
+   is opened. `cr_filter` drops:
    - agencies on `cr_filter.py terms` → `blocked_agencies` (ClipHaus and
      ClipLaunch are region-blocked; Propaganda bans AI tools agency-wide)
    - budget remaining (`total − spent`) below the floor, including `$X/$X`
-   - an agency you have not joined before — test the join gate first, before
-     spending any vetting effort on the brief
+
+   Still yours to judge: an agency you have not joined before — test the join
+   gate first, before spending vetting effort on the brief.
 3. Order survivors by niche priority (`cr_niches.py list`). Use
    `cr_niches.py match "<campaign title + description>"` as a shortlist hint —
    it is advisory. The niche fit is a real judgment call and a keyword score
    cannot make it.
-4. For each candidate, screen it on card data first:
+4. Read the verdicts. Two parsing rules worth knowing, because they decide what
+   reaches you:
+   - budgets are read as **spent-of-total**, so `$5,000/$5,000` is drained;
+   - a CPM is only attributed to a platform named in the same segment. An
+     unlabelled rate, or one rate naming two platforms, is recorded as **no
+     tier** rather than guessed. A missing YouTube tier is the most common miss
+     on this site, and an absent tier fails loudly where a guessed one does not.
+5. **Join** anything still standing (SKILL.md Step 2). Dry-run first, then commit:
    ```bash
-   python execution/cr_filter.py screen candidate.json
+   python -m crweb.cli join --url <url> --campaign "<name>" \
+       --candidates .tmp/crweb/candidates/candidates_<date>.json
+   python -m crweb.cli join ... --live
    ```
-   with `name`, `agency`, `rates` (per-platform CPM — check the **YouTube tier
-   specifically**, a missing or low YT tier is the most common miss),
-   `budget_total`, `budget_spent`, `platforms`. Exit code 2 means disqualified.
-5. **Join** anything still standing (SKILL.md Step 2). Re-read the remaining
-   budget immediately before clicking — popular campaigns drain fast.
-   - One-click join: just do it.
-   - An application: fill it out honestly about the real account that will post.
-     Never inflate stats or misrepresent an account to pass a gate.
-   - Queued for manual review: record it as pending and move on. Do not stall.
-   - Only join campaigns that already cleared step 4. Joining is a real action
-     on the user's account, not a way to reserve a borderline candidate.
-6. **After joining**, extract the full brief — every linked Google Doc, PDF,
-   pinned instruction, example caption, and the Resources section's **file
-   names**. Save to `.tmp/briefs/<campaign>.txt`. Re-screen with the full text:
+   `join` **refuses** a campaign that has no passing verdict in that candidates
+   file — the "only join what cleared screening" rule is enforced, not trusted,
+   because joining is a real action on the user's account and not a way to
+   reserve a borderline candidate. Re-read the remaining budget immediately
+   before committing; popular campaigns drain fast.
+   - One-click join: `--live` does it and waits for the confirmation.
+   - Already joined / queued for review: reported as `already` or `pending`, so
+     a re-run is idempotent. Record a pending one and move on. Do not stall.
+   - `needs_application`: no join button, so the campaign wants an application.
+     That stays yours — fill it out honestly about the real account that will
+     post, and never inflate stats or misrepresent an account to pass a gate.
+   - `unconfirmed` means it clicked but saw no confirmation. Check by hand. It
+     will not claim a join it did not see.
+6. **After joining**, extract the full brief and re-screen against it:
    ```bash
-   python execution/cr_filter.py screen candidate_with_brief.json
+   python -m crweb.cli brief --url <url> --campaign "<name>" \
+       --candidates .tmp/crweb/candidates/candidates_<date>.json
    ```
-   A watermark requirement has hidden in an asset filename before, with nothing
-   in the requirement bullets.
+   Saves to `.tmp/briefs/<campaign>.txt` and re-runs `cr_filter` with the body
+   text **and the Resources file names**. A watermark requirement has hidden in
+   an asset filename before, with nothing in the requirement bullets, so the
+   filenames are collected deliberately — not as a side effect.
+
+   Linked Google Docs and PDFs are captured as links; open anything the brief
+   leans on that the extractor could only record the URL of.
 7. Answer `manual_checks` from that output explicitly — out loud, one by one.
    The scan cannot make those calls: adult/NSFW content, account-eligibility
    wording, overlay-vs-compositing, whether the sources have spoken dialogue at

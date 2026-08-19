@@ -119,12 +119,23 @@ selector has broken, or for a first run you want to watch.
 
 ### Submission and payout (Step 10)
 
-11. Back on Content Rewards (Chrome), submit a title plus the live URL for every
-    post — **two submissions per clip**, one per platform. Then:
+11. Submit a title plus the live URL for every post — **two submissions per
+    clip**, one per platform. This runs itself now:
     ```bash
-    python execution/cr_tracker.py mark <clip> <platform> --submitted \
-        --campaign "<campaign>"
+    cd execution
+    python -m crweb.cli submit --campaign-url "<campaign>=https://contentrewards.com/..." 
+    python -m crweb.cli submit --campaign-url "..." --live
     ```
+    Dry run without `--live`. It reads the tracker for rows that carry a live
+    link and are not yet submitted, and flips `submitted_to_CR` itself — but
+    **only after the page confirms**. A submission whose outcome it could not
+    see is reported `failed` and left unflagged, so a re-run retries it rather
+    than a human guessing whether it landed.
+
+    A campaign with no `--campaign-url` is skipped, not guessed at; pasting a
+    link into the wrong campaign's form is worse than a missed submission. For
+    anything the automation skips, `cr_tracker.py mark <clip> <platform>
+    --submitted --campaign "<campaign>"` still does it by hand.
 12. Go through pending submissions from today *and* earlier runs. For any that
     reached the campaign's view threshold (1,000 unless the brief says
     otherwise), re-open that campaign's docs and look for a required approval
